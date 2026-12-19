@@ -13,21 +13,34 @@
 
 Likgram is an unofficial Android Telegram client project based on Cherrygram, with its own app name and visual identity.
 
-> **Project status:** Repository initialized. Importing the upstream Android source, applying Likgram branding, and preparing a reproducible APK build are still pending.
+## Source code
 
-## Upstream
+The official Cherrygram source is connected as a Git submodule in `upstream/Cherrygram`. The submodule is pinned to upstream commit `1e1d113` (latest public source commit found on 19 December 2026; Cherrygram 11.7.0 / Telegram 13.4.6).
+
+Clone this repository with its submodule:
+
+```bash
+git clone --recurse-submodules https://github.com/cicifalaen-code/Likgram-Next.git
+```
+
+The Cherrygram compilation guide asks developers to use the `main_Reproducible_Builds` branch, Android Studio 2025.1.4, Android NDK 27.2.12479018, and Android SDK 36. Follow the upstream README for the remaining build configuration, Firebase setup, and signing requirements.
+
+## Branding
+
+The banner above is reused from the existing Likgram artwork in [Likgrem](https://github.com/cicifalaen-code/Likgrem/blob/dev/README.md). Likgram will use its own app name, package identity, and visual branding.
+
+## Upstream and attribution
 
 - Cherrygram: https://github.com/arsLan4k1390/Cherrygram
 - Telegram for Android: https://github.com/DrKLO/Telegram
 
-## Branding
+Likgram is an unofficial project and is not affiliated with Telegram or Cherrygram. Cherrygram is licensed under GPL-3.0-or-later and includes additional terms. Preserve upstream copyright notices, license files, and required attribution when modifying or distributing the source. See the upstream repository for the complete terms.
 
-The banner above is reused from the existing Likgram artwork in [Likgrem](https://github.com/cicifalaen-code/Likgrem/blob/dev/README.md). The new project will use the Likgram name and branding.
+## Project status
 
-## Build
-
-Build instructions will be added after the Android source tree and required project configuration have been imported.
-
-## License and attribution
-
-Likgram is an unofficial project and is not affiliated with Telegram. Upstream license terms and attribution notices must be preserved. See the upstream Cherrygram repository for its license and additional terms.
+- [x] New repository initialized
+- [x] Existing Likgram banner linked
+- [x] Cherrygram source connected as a pinned Git submodule
+- [ ] Apply Likgram app name, package ID, icons, and branding throughout Android modules
+- [ ] Configure project-specific Firebase and signing values
+- [ ] Build and test the Likgram APK
