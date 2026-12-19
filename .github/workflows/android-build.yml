@@ -61,6 +61,11 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Create temporary debug signing key
+        working-directory: upstream/Cherrygram
+        run: |
+          keytool -genkeypair -v -keystore Your_Key.jks -storepass android -alias androidkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Likgram Debug, OU=Android, O=Likgram, L=Depok, S=West Java, C=ID" -noprompt
+
       - name: Build universal ARM APK
         working-directory: upstream/Cherrygram
         run: ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
