@@ -1,6 +1,6 @@
 <!-- Likgram branding image reused from the existing Likgrem project. -->
 <p align="center">
-  <img src="https://raw.githubusercontent.com/cicifalaen-code/Likgrem/dev/docs/banner.png" alt="Likgram" width="100%">
+  <img src="docs/banner.png" alt="Likgram" width="100%">
 </p>
 
 <p align="center">
@@ -14,6 +14,8 @@
 Likgram is an unofficial Android Telegram client project based on Cherrygram, with its own app name and visual identity.
 
 ## Source code
+
+The repository keeps the official upstream source pinned as a Git submodule at `upstream/Cherrygram`. Clone with `--recurse-submodules` before building. The branding helper in this repository applies the Likgram app ID and visible app labels to the checked-out upstream source.
 
 The official Cherrygram source is connected as a Git submodule in `upstream/Cherrygram`. The submodule is pinned to upstream commit `1e1d113` (latest public source commit found on 19 December 2026; Cherrygram 11.7.0 / Telegram 13.4.6).
 
@@ -41,6 +43,8 @@ Likgram is an unofficial project and is not affiliated with Telegram or Cherrygr
 - [x] New repository initialized
 - [x] Existing Likgram banner linked
 - [x] Cherrygram source connected as a pinned Git submodule
-- [ ] Apply Likgram app name, package ID, icons, and branding throughout Android modules
+- [x] Add local Likgram banner asset
+- [x] Add a repeatable app-name and package-ID branding helper
+- [ ] Apply launcher icons and remaining branding assets
 - [ ] Configure project-specific Firebase and signing values
 - [ ] Build and test the Likgram APK
