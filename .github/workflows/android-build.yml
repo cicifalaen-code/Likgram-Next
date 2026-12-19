@@ -1,0 +1,74 @@
+name: Likgram Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/**'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Likgram and Cherrygram submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Apply Likgram branding
+        run: python3 scripts/apply-likgram-branding.py upstream/Cherrygram
+
+      - name: Configure Telegram API credentials
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path("upstream/Cherrygram/TMessagesProj/src/main/java/uz/unnarsx/cherrygram/Extra.kt")
+          s = p.read_text()
+          api_id = os.environ.get("TELEGRAM_API_ID", "").strip()
+          api_hash = os.environ.get("TELEGRAM_API_HASH", "").strip()
+          if not api_id or not api_hash:
+              raise SystemExit("Add TELEGRAM_API_ID and TELEGRAM_API_HASH as GitHub Actions repository secrets.")
+          if not api_id.isdigit():
+              raise SystemExit("TELEGRAM_API_ID must contain digits only.")
+          s = s.replace("return 12345678", f"return {api_id}", 1)
+          s = s.replace('return "abcdefg"', f'return "{api_hash}"', 1)
+          p.write_text(s)
+          PY
+
+      - name: Build universal ARM APK
+        working-directory: upstream/Cherrygram
+        run: ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Likgram-debug-APK
+          path: upstream/Cherrygram/TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
