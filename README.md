@@ -19,11 +19,15 @@ The repository keeps the official upstream source pinned as a Git submodule at `
 
 The official Cherrygram source is connected as a Git submodule in `upstream/Cherrygram`. The submodule is pinned to upstream commit `1e1d113` (latest public source commit found on 19 December 2026; Cherrygram 11.7.0 / Telegram 13.4.6).
 
-Clone this repository with its submodule:
+Clone this repository with its submodule, then apply the local branding overlay:
 
 ```bash
 git clone --recurse-submodules https://github.com/cicifalaen-code/Likgram-Next.git
+cd Likgram-Next
+python3 scripts/apply-likgram-branding.py upstream/Cherrygram
 ```
+
+The overlay currently sets the Android application ID to `com.likgram.android` and changes the launcher labels to `Likgram` / `Likgram Beta`. This package ID is a project default and can be changed before the first release. The helper deliberately leaves upstream Kotlin namespaces and legal notices unchanged.
 
 The Cherrygram compilation guide asks developers to use the `main_Reproducible_Builds` branch, Android Studio 2025.1.4, Android NDK 27.2.12479018, and Android SDK 36. Follow the upstream README for the remaining build configuration, Firebase setup, and signing requirements.
 
@@ -41,7 +45,7 @@ Likgram is an unofficial project and is not affiliated with Telegram or Cherrygr
 ## Project status
 
 - [x] New repository initialized
-- [x] Existing Likgram banner linked
+- [x] Copy existing Likgram banner into this repository
 - [x] Cherrygram source connected as a pinned Git submodule
 - [x] Add local Likgram banner asset
 - [x] Add a repeatable app-name and package-ID branding helper
