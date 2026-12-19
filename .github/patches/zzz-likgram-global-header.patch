@@ -1,0 +1,17 @@
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java
+@@ -458,4 +458,12 @@
+         actionBar.setItemsColor(getThemedColor(Theme.key_actionBarDefaultIcon), false);
+         actionBar.setItemsColor(getThemedColor(Theme.key_actionBarActionModeDefaultIcon), true);
++        actionBar.setupLikgramPills(false);
++        // Use the platform glass pipeline for a softly frosted header on every screen.
++        // Color-backed glass is the compatible fallback on Android versions before API 31.
++        org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor likgramHeaderSource =
++                new org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor();
++        likgramHeaderSource.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
++        actionBar.setupGlass(new org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory(likgramHeaderSource),
++                org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider));
+         if (inPreviewMode || inBubbleMode || parentLayout != null && parentLayout.isLayersLayout()) {
+             actionBar.setOccupyStatusBar(false);
+         }

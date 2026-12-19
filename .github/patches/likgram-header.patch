@@ -1,0 +1,400 @@
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:58:23.347047214 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 19:53:14.301162872 +0700
+@@ -2346,6 +2346,179 @@
+         }
+     }
+ 
++    /* Likgram: iOS-style floating pills header (logo circle | title pill | menu circle) */
++    public boolean likgramPills;
++    private float likgramTitleScale = 1f;
++
++    public void setLikgramTitleScale(float s) {
++        if (likgramTitleScale != s) {
++            likgramTitleScale = s;
++            if (titleTextView[0] != null) {
++                titleTextView[0].setScaleX(s);
++                titleTextView[0].setScaleY(s);
++            }
++            invalidate();
++        }
++    }
++    private boolean likgramShowLogo;
++    private ImageView likgramLogo;
++    private final Paint likPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final android.graphics.RectF likRect = new android.graphics.RectF();
++
++    public void setupLikgramPills() {
++        setupLikgramPills(false);
++    }
++
++    public void setupLikgramPills(boolean showLogo) {
++        if (!likgramPills) {
++            // Likgram: keep ActionBar transparent so screen content shows behind it.
++            setBackground(null);
++            likgramPills = true;
++        }
++        likgramShowLogo = likgramShowLogo || showLogo;
++        // the logo view exists only on the Chats home; every other header never gets one
++        if (likgramShowLogo && likgramLogo == null) {
++            likgramLogo = new ImageView(getContext());
++            likgramLogo.setScaleType(ImageView.ScaleType.FIT_XY);
++            try {
++                Drawable bg = getContext().getResources().getDrawable(R.drawable.likgram_bg).mutate();
++                Drawable fg = getContext().getResources().getDrawable(R.drawable.likgram_fg).mutate();
++                android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(new Drawable[]{bg, fg});
++                int inset = -dp(40) / 4; // adaptive icon: only the middle 2/3 is visible inside the circle
++                layers.setLayerInset(0, inset, inset, inset, inset);
++                layers.setLayerInset(1, inset, inset, inset, inset);
++                likgramLogo.setImageDrawable(layers);
++            } catch (Throwable ignore) {}
++            likgramLogo.setOutlineProvider(new android.view.ViewOutlineProvider() {
++                @Override
++                public void getOutline(View view, android.graphics.Outline outline) {
++                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
++                }
++            });
++            likgramLogo.setClipToOutline(true);
++            addView(likgramLogo, LayoutHelper.createFrame(40, 40, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 0, 8));
++        }
++        invalidate();
++    }
++
++    // Shows the logo only on the Chats home (no back/QR button, not searching). Runs in every draw,
++    // also in glass mode, where drawLikgramPills() is not used.
++    private void updateLikgramLogo() {
++        if (likgramLogo == null) {
++            return;
++        }
++        final boolean hasBack = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
++        final float a = (1f - searchFactor) * (1f - getActionModeFactor());
++        likgramLogo.setAlpha(a);
++        final int v = a <= 0.01f || hasBack || !likgramShowLogo ? View.GONE : View.VISIBLE;
++        if (likgramLogo.getVisibility() != v) {
++            likgramLogo.setVisibility(v);
++        }
++    }
++
++    // Soft shadow + hairline rim under a glass pill, so it stays visible on a plain list background
++    // (the chat screen has a wallpaper behind it, the lists do not). l/t/r/b = visible pill bounds.
++    private void drawLikgramGlassEdge(Canvas canvas, float l, float t, float r, float b, float a) {
++        if (a <= 0.01f || r <= l || b <= t) {
++            return;
++        }
++        final float rad = (b - t) / 2f;
++        final boolean dark = AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundWhite)) < 0.5f;
++        likPillPaint.setShader(null);
++        likPillPaint.setStyle(Paint.Style.FILL);
++        for (int i = 4; i >= 1; i--) {
++            likRect.set(l - dpf2(i * 0.7f), t - dpf2(i * 0.3f) + dpf2(1.5f), r + dpf2(i * 0.7f), b + dpf2(i * 0.9f) + dpf2(1.5f));
++            likPillPaint.setColor(Color.argb((int) ((dark ? 20 : 10) * a), 0, 0, 0));
++            canvas.drawRoundRect(likRect, rad + dpf2(i * 0.7f), rad + dpf2(i * 0.7f), likPillPaint);
++        }
++        likPillPaint.setStyle(Paint.Style.STROKE);
++        likPillPaint.setStrokeWidth(dpf2(0.7f));
++        likPillPaint.setColor(dark ? Color.argb((int) (95 * a), 255, 255, 255) : Color.argb((int) (40 * a), 0, 0, 0));
++        likRect.set(l, t, r, b);
++        likRect.inset(dpf2(0.35f), dpf2(0.35f));
++        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++    }
++
++    private boolean likgramEdgeAllowed() {
++        return likgramPills;
++    }
++
++    // Likgram: translucent glass style for every header control.
++    // Likgram: translucent liquid-glass surface; the content remains visible underneath.
++    private void drawLikgramPill(Canvas canvas, float l, float t, float r, float b, float a) {
++        if (a <= 0.01f || r <= l || b <= t) return;
++        final float rad = (b - t) / 2f;
++        final int base = Theme.getColor(Theme.key_windowBackgroundWhite);
++        final boolean dark = AndroidUtilities.computePerceivedBrightness(base) < 0.5f;
++        // raised look: soft shadow + hairline rim, and a nearly opaque white face on light themes
++        drawLikgramGlassEdge(canvas, l, t, r, b, a);
++        likRect.set(l, t, r, b);
++        likPillPaint.setStyle(Paint.Style.FILL);
++        if (!dark) {
++            likPillPaint.setShader(null);
++            likPillPaint.setColor(Color.argb((int) (238 * a), 255, 255, 255));
++        } else {
++            likPillPaint.setShader(new android.graphics.LinearGradient(
++                    l, t, l, b,
++                    new int[]{
++                        Color.argb((int) (62 * a), 255, 255, 255),
++                        Color.argb((int) (42 * a), 135, 185, 255),
++                        Color.argb((int) (48 * a), 255, 255, 255)
++                    },
++                    new float[]{0f, 0.52f, 1f},
++                    android.graphics.Shader.TileMode.CLAMP));
++        }
++        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++        likPillPaint.setShader(null);
++    }
++
++    private void drawLikgramPills(Canvas canvas) {
++        // fades with the titles when a screen hides them (e.g. Settings before it is scrolled)
++        final float containerAlpha = titlesContainer != null ? titlesContainer.getAlpha() : 1f;
++        final float a = (1f - searchFactor) * (1f - getActionModeFactor());
++        final float cy = getHeight() - getCurrentActionBarHeight() / 2f;
++        final boolean hasBack = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
++        if (likgramLogo != null) {
++            likgramLogo.setAlpha(a);
++            // The app logo belongs only on the main Chats screen, never in a back button.
++            likgramLogo.setVisibility(a <= 0.01f || hasBack || !likgramShowLogo ? View.GONE : View.VISIBLE);
++        }
++        if (a <= 0.01f) {
++            return;
++        }
++        final float h = dp(40);
++        // logo circle (same size/position as the QR/back circle below)
++        if (!hasBack && likgramShowLogo) {
++            drawLikgramPill(canvas, dp(12), cy - h / 2f, dp(12) + h, cy + h / 2f, a);
++        }
++        // QR / back button: the same circle as the logo, follows the button's own scale + alpha
++        if (hasBack) {
++            final View back = backButtonImageView;
++            final float bcx = back.getLeft() + back.getWidth() / 2f + back.getTranslationX();
++            final float half = h / 2f * back.getScaleX();
++            drawLikgramPill(canvas, bcx - half, cy - half, bcx + half, cy + half, a * back.getAlpha());
++        }
++        // Follow the actual overlay title alpha/vertical motion. In Settings this
++        // keeps the capsule hidden at the top and fades it in with "Pengaturan"
++        // only after the list scrolls and the title itself appears.
++        if (titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE && titleTextView[0].getTextWidth() > 0) {
++            final float titleAlpha = titleTextView[0].getAlpha() * containerAlpha;
++            if (a * titleAlpha > 0.01f) {
++                final float w = Math.min(getWidth() - dp(150), titleTextView[0].getTextWidth() + dp(44));
++                final float cx = getWidth() / 2f + titleTextView[0].getTranslationX();
++                final float titleCy = cy + titleTextView[0].getTranslationY();
++                final float ts = likgramTitleScale;
++                drawLikgramPill(canvas, cx - w * ts / 2f, titleCy - h * ts / 2f, cx + w * ts / 2f, titleCy + h * ts / 2f, a * titleAlpha * (0.6f + 0.4f * ts) / 1f);
++            }
++        }
++        // menu pill (search + three dots share one pill, same height as the others)
++        if (menu != null && menu.getVisibility() == View.VISIBLE && menu.getMeasuredWidth() > 0) {
++            final float mw = Math.max(h, menu.getMeasuredWidth() - dp(4));
++            final float mcx = menu.getLeft() + menu.getMeasuredWidth() / 2f + menu.getTranslationX();
++            drawLikgramPill(canvas, mcx - mw / 2f, cy - h / 2f, mcx + mw / 2f, cy + h / 2f, a);
++        }
++    }
++
+     public boolean doNotDrawGlassMenu;
+     private boolean drawGlassTitle = true;
+ 
+@@ -2358,6 +2531,13 @@
+ 
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
++        updateLikgramLogo();
++        if (likgramPills && glassDrawable == null) {
++            drawLikgramPills(canvas);
++        }
++        if (likgramEdgeAllowed() && glassDrawable != null && likgramLogo != null && likgramLogo.getVisibility() == View.VISIBLE) {
++            drawLikgramGlassEdge(canvas, likgramLogo.getLeft(), likgramLogo.getTop(), likgramLogo.getRight(), likgramLogo.getBottom(), likgramLogo.getAlpha());
++        }
+         final int p = dp(6);
+         final int s = dp(46);
+ 
+@@ -2375,7 +2555,14 @@
+         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
+         final int b = t + s + p * 2;
+ 
+-        if (glassDrawable != null && !glassOnlyBack && drawGlassTitle) {
++        float titleGlassAlpha = 1f;
++        if (likgramEdgeAllowed() && titleTextView[0] != null) {
++            // e.g. Settings: the title (and so its pill) appears only after the list is scrolled
++            titleGlassAlpha = titleTextView[0].getVisibility() == View.VISIBLE && titleTextView[0].getTextWidth() > 0
++                    ? Math.min(1f, titleTextView[0].getAlpha() * (titlesContainer != null ? titlesContainer.getAlpha() : 1f))
++                    : 0f;
++        }
++        if (glassDrawable != null && !glassOnlyBack && drawGlassTitle && titleGlassAlpha > 0.01f) {
+             int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
+             if (isTitleCentered()) {
+                 menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
+@@ -2439,6 +2626,10 @@
+             }
+ 
+             glassDrawable.setBounds(left, t, right, b);
++            glassDrawable.setAlpha((int) (255 * titleGlassAlpha));
++            if (likgramEdgeAllowed()) {
++                drawLikgramGlassEdge(canvas, left + p, t + p, right - p, b - p, titleGlassAlpha);
++            }
+             glassDrawable.draw(canvas);
+         }
+         final boolean fadeBackCounter = doNotDrawChild && hasBackButton && getBackPillCounterExtraWidth() > 0;
+@@ -2450,10 +2641,16 @@
+                 countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
+             }
+             glassDrawableBack.setBounds(0, t, backPillWidth, b);
++            if (likgramEdgeAllowed()) {
++                drawLikgramGlassEdge(canvas, p, t + p, backPillWidth - p, b - p, 1f);
++            }
+             glassDrawableBack.draw(canvas);
+         }
+         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu) {
+             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
++            if (likgramEdgeAllowed()) {
++                drawLikgramGlassEdge(canvas, getWidth() - Math.max(s, menuWidth) - p, t + p, getWidth() - p, b - p, hasForcedMenuWidth || isTitleCentered() ? 1f : animatorHasMenuItems.getFloatValue());
++            }
+             glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+             glassDrawableMenu.draw(canvas);
+         }
+@@ -2736,7 +2933,7 @@
+     }
+ 
+     private boolean isTitleCentered() {
+-        return CherrygramAppearanceConfig.INSTANCE.getCenterTitle() || chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
++        return likgramPills || CherrygramAppearanceConfig.INSTANCE.getCenterTitle() || chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
+     }
+ 
+     private boolean isAvatarAlignAllowed() {
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java	2026-12-16 18:35:53.466233636 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java	2026-12-16 18:35:53.536185405 +0700
+@@ -133,6 +133,7 @@
+ 
+         private int backgroundColor = Color.WHITE;
+         protected Drawable backgroundDrawable;
++        private final Paint likRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+ 
+         private boolean fitItems;
+         private final Theme.ResourcesProvider resourcesProvider;
+@@ -551,6 +552,12 @@
+                     if (rounded_corners) {
+                         var pd = dp(cornerRadius != 0 ? cornerRadius : 12);
+                         canvas.drawRoundRect(AndroidUtilities.rectTmp2.left + bgPaddings.left, AndroidUtilities.rectTmp2.top + bgPaddings.top, AndroidUtilities.rectTmp2.right - bgPaddings.right, AndroidUtilities.rectTmp2.bottom - bgPaddings.top, pd, pd, roundedBackgroundPaint);
++                        // Likgram: hairline rim like the header pills
++                        likRimPaint.setStyle(Paint.Style.STROKE);
++                        likRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.7f));
++                        likRimPaint.setColor(AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground)) < 0.5f ? 0x3CFFFFFF : 0x26000000);
++                        final float rh = AndroidUtilities.dpf2(0.35f);
++                        canvas.drawRoundRect(AndroidUtilities.rectTmp2.left + bgPaddings.left + rh, AndroidUtilities.rectTmp2.top + bgPaddings.top + rh, AndroidUtilities.rectTmp2.right - bgPaddings.right - rh, AndroidUtilities.rectTmp2.bottom - bgPaddings.top - rh, pd, pd, likRimPaint);
+                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
+                     } else {
+                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:43.004440768 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:56.552833248 +0700
+@@ -175,6 +175,29 @@
+         }
+     }
+ 
++    private final android.graphics.Paint likEdgePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++
++    // Likgram: same soft shadow + hairline rim as the header pills
++    private void drawLikgramEdge(Canvas canvas) {
++        final float a = getAlpha() > 0 ? 1f : 0f;
++        if (a == 0 || getWidth() <= 0) {
++            return;
++        }
++        final boolean dark = org.telegram.messenger.AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundWhite)) < 0.5f;
++        final float inset = isSubButton ? dp(5.66f) : 0f;
++        final float cx = getWidth() / 2f, cy = getHeight() / 2f;
++        final float r = getWidth() / 2f - inset;
++        likEdgePaint.setStyle(android.graphics.Paint.Style.FILL);
++        for (int i = 4; i >= 1; i--) {
++            likEdgePaint.setColor(android.graphics.Color.argb(dark ? 22 : 12, 0, 0, 0));
++            canvas.drawCircle(cx, cy + dpf2(1.5f) + dpf2(i * 0.4f), r + dpf2(i * 0.8f), likEdgePaint);
++        }
++        likEdgePaint.setStyle(android.graphics.Paint.Style.STROKE);
++        likEdgePaint.setStrokeWidth(dpf2(0.7f));
++        likEdgePaint.setColor(dark ? android.graphics.Color.argb(70, 255, 255, 255) : android.graphics.Color.argb(40, 0, 0, 0));
++        canvas.drawCircle(cx, cy, r - dpf2(0.35f), likEdgePaint);
++    }
++
+     public static final int SIZE = 48;
+ 
+     public static FrameLayout.LayoutParams createSubButtonLayoutParams() {
+@@ -219,6 +242,7 @@
+ 
+     @Override
+     public void draw(@NonNull Canvas canvas) {
++        drawLikgramEdge(canvas);
+         if (iBlur3Background != null) {
+             iBlur3Background.draw(canvas);
+         }
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java	2026-12-16 15:27:43.598846127 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java	2026-12-16 15:27:56.552443718 +0700
+@@ -26,11 +26,11 @@
+                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
+                 return solveSrcColor(colorBg, colorTarget, alpha);
+             })
+-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
+-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
+-            .setShadowColor(0x20000000, 0x04FFFFFF)
+-            .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
+-            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
++            .setStrokeColorTop(0x22000000, 0x3CFFFFFF)
++            .setStrokeColorBottom(0x22000000, 0x3CFFFFFF)
++            .setShadowColor(0x38000000, 0x20000000)
++            .setShadowLayer(dpf2(5f), 0, dpf2(1.5f))
++            .setStrokeWidth(dpf2(0.7f), dpf2(0.7f))
+             .build();
+     }
+ 
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-15 15:58:23.346727690 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-16 16:16:38.481150582 +0700
+@@ -3599,6 +3599,7 @@
+ 
+                 actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
+                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
++                actionBar.setupLikgramPills(true);
+             }
+             if (folderId == 0) {
+                 actionBar.setSupportsHolidayImage(true);
+@@ -14665,6 +14666,10 @@
+         }
+     }
+ 
++    private final Paint likFadePaint = new Paint();
++    private android.graphics.LinearGradient likFadeShader;
++    private int likFadeY, likFadeColor;
++
+     private void drawHeaderShadow(Canvas canvas, int sy) {
+         if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
+             return;
+@@ -14675,6 +14680,23 @@
+             return;
+         }
+ 
++        if (actionBar.likgramPills) {
++            // Likgram: soft fade of the list under the floating header instead of a hard line
++            final int fadeColor = getThemedColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
++            final int fadeH = dp(22);
++            if (likFadeShader == null || likFadeY != sy || likFadeColor != fadeColor) {
++                likFadeY = sy;
++                likFadeColor = fadeColor;
++                likFadeShader = new android.graphics.LinearGradient(0, sy, 0, sy + fadeH,
++                        new int[]{fadeColor, (fadeColor & 0x00FFFFFF) | 0x66000000, fadeColor & 0x00FFFFFF},
++                        new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
++                likFadePaint.setShader(likFadeShader);
++            }
++            likFadePaint.setAlpha((int) (255 * headerShadowAlphaBase));
++            canvas.drawRect(0, sy, canvas.getWidth(), sy + fadeH, likFadePaint);
++            return;
++        }
++
+         float headerShadowAlpha = 0;
+         int headerShadowY = -1;
+ 
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-15 15:58:23.347124730 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-16 08:54:54.906499574 +0700
+@@ -316,6 +316,7 @@
+         actionBar.setAllowOverlayTitle(true);
+         actionBar.setUseContainerForTitles();
+         actionBar.setTitle(getString(R.string.Settings), null, true);
++        actionBar.setupLikgramPills();
+         actionBar.setAdditionalTextLeft(-dp(4));
+         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+             @Override
+@@ -2541,6 +2542,7 @@
+             leftButtonIsBack = back;
+             button.setImageResource(back ? R.drawable.ic_ab_back : R.drawable.outline_header_qr_24);
+             button.setContentDescription(getString(back ? R.string.AccDescrGoBack : R.string.QrCode));
++            button.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
+         }
+         final float f = Math.abs(searchVisible * 2f - 1f);
+         button.setVisibility(View.VISIBLE);

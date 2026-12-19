@@ -1,0 +1,23 @@
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+@@ -111,7 +111,8 @@
+     public static BlurredBackgroundProvider messageMenuBackground(Theme.ResourcesProvider resourcesProvider) {
+         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                 .setBackgroundColor((r, isDark) -> {
+-                    if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
++                    // Likgram: Liquid Glass also enables translucent menu surfaces.
++                    if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR) && !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
+                         return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground);
+                     }
+                     return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground), isDark ? 0.85f : 0.825f);
+@@ -170,7 +171,8 @@
+     public static BlurredBackgroundProvider bottomPanelChatActivity(Theme.ResourcesProvider resourcesProvider) {
+         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                 .setBackgroundColor((r, isDark) -> {
+-                    if (!checkBlurEnabled(resourcesProvider)) {
++                    // Keep the opaque fallback for low-end devices unless Liquid Glass is enabled.
++                    if (!checkBlurEnabled(resourcesProvider) && !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
+                         return ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_messagePanelBackground, r), 255);
+                     }
+ 

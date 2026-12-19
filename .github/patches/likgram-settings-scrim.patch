@@ -1,0 +1,12 @@
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-19 18:24:07.198934499 +0700
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-19 18:24:07.254196807 +0700
+@@ -428,7 +428,7 @@
+             protected void onDraw(@NonNull Canvas canvas) {
+                 int top = actionBar.getHeight();
+                 AndroidUtilities.rectTmp2.set(0, 0, getMeasuredWidth(), top);
+-                blurScrimPaint.setColor(Theme.getColor(Theme.key_actionBarDefault, resourceProvider));
++                blurScrimPaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_actionBarDefault, resourceProvider), 150));
+                 contentView.drawBlurRect(canvas, 0, AndroidUtilities.rectTmp2, blurScrimPaint, true);
+                 if (getParentLayout() != null) {
+                     getParentLayout().drawHeaderShadow(canvas, top);

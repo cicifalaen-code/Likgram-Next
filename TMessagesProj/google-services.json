@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "332201263776",
+    "project_id": "likgram-92fe1",
+    "storage_bucket": "likgram-92fe1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:332201263776:android:06113a7c09ba17ae48ffc5",
+        "android_client_info": {
+          "package_name": "com.lik.likgram"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDbtNUUx7g78jj4OxF65xw5YapKyvpRTiI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,70 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+index 591bc3a..e5bf76b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/glass/GlassTabView.java
+@@ -61,6 +61,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+     private BackupImageView backupImageView;
+     private Theme.ResourcesProvider resourcesProvider;
+     private final Paint paintCounterBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint selectorRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     private final AnimatedTextView.AnimatedTextDrawable counter;
+ 
+     private static final int ANIMATOR_ID_IS_SELECTED = 0;
+@@ -157,13 +158,20 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
+         if (selectedFactor > 0 && !skipDrawSelector) {
+             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
+ 
+-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
++            // Likgrem: lens-like selected pill (soft fill + thin rim), like the liquid glass tab bar
++            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.16f * alpha));
+             tmpRectF.set(0, 0, viewWidth, getHeight());
+             final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
+             final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
+             canvas.save();
+             canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
+             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
++            selectorRimPaint.setStyle(Paint.Style.STROKE);
++            selectorRimPaint.setStrokeWidth(dpf2(0.8f));
++            selectorRimPaint.setColor(Theme.multAlpha(colorSelected, 0.30f * alpha));
++            final float rimInset = dpf2(0.4f);
++            tmpRectF.inset(rimInset, rimInset);
++            canvas.drawRoundRect(tmpRectF, r - rimInset, r - rimInset, selectorRimPaint);
+             canvas.restore();
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+index c643c9c..f537771 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsLayout.java
+@@ -292,7 +292,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+     private void setSkipDrawSelector(boolean skipDrawSelector) {
+         drawCustomSelector = skipDrawSelector;
+         if (drawCustomSelector) {
+-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
++            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.16f));
++            selectorRimPaint.setStyle(Paint.Style.STROKE);
++            selectorRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.8f));
++            selectorRimPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.30f));
+         }
+         for (int a = 0, N = getChildCount(); a < N; a++) {
+             final View child = getChildAt(a);
+@@ -324,6 +327,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+                     x - sWidth / 2f, (getHeight() - sHeight) / 2f,
+                     x + sWidth / 2f, (getHeight() + sHeight) / 2f,
+                     sHeight / 2f, sHeight / 2f, selectorPaint);
++            final float rim = AndroidUtilities.dpf2(0.4f);
++            canvas.drawRoundRect(
++                    x - sWidth / 2f + rim, (getHeight() - sHeight) / 2f + rim,
++                    x + sWidth / 2f - rim, (getHeight() + sHeight) / 2f - rim,
++                    sHeight / 2f - rim, sHeight / 2f - rim, selectorRimPaint);
+         }
+ 
+         super.dispatchDraw(canvas);
+@@ -331,6 +339,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
+ 
+ 
+     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    final Paint selectorRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
+     final SpringAnimation scaleY = new SpringAnimation(this, DynamicAnimation.SCALE_Y, 1f);
+ 

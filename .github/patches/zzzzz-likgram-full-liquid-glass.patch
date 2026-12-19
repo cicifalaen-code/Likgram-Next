@@ -1,0 +1,92 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+@@ -45,9 +45,11 @@
+     public static BlurredBackgroundProvider tabsPanelNoShadow(Theme.ResourcesProvider resourcesProvider) {
+         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+             .setBackgroundColor((r, isDark) ->
+-                Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), 0.88f))
+-            .setStrokeColorTop(0, 0)
+-            .setStrokeColorBottom(0, 0)
++                Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r),
++                    LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.72f : 0.88f))
++            .setStrokeColorTop(0x33FFFFFF, 0x22FFFFFF)
++            .setStrokeColorBottom(0x16000000, 0x18FFFFFF)
+             .setShadowColor(0, 0)
++            .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
+             .build();
+     }
+@@ -116,11 +118,11 @@
+                 .setBackgroundColor((r, isDark) -> {
+-                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
++                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.68f : 0.76f;
+                     final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
+                     return Theme.multAlpha(colorBg, alpha);
+                 })
+-                .setStrokeColorTop(0x17000000, 0x17FFFFFF)
+-                .setStrokeColorBottom(0x17000000, 0x17FFFFFF)
+-                .setShadowColor(0x11000000, 0x04FFFFFF)
+-                .setShadowLayer(dpf2(2), 0, dpf2(1 / 3f))
+-                .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
++                .setStrokeColorTop(0x55FFFFFF, 0x36FFFFFF)
++                .setStrokeColorBottom(0x1E000000, 0x20FFFFFF)
++                .setShadowColor(0x36000000, 0x12000000)
++                .setShadowLayer(dpf2(5f), 0, dpf2(1.2f))
++                .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
+                 .build();
+@@ -264,13 +266,13 @@
+     public static BlurredBackgroundProvider topPanelChatActivitySearchListBg(Theme.ResourcesProvider resourcesProvider) {
+         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                 .setBackgroundColor((r, isDark) -> {
+-                    final float alpha = 0.7f;
++                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.56f : 0.7f;
+                     final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
+                     return Theme.multAlpha(colorBg, alpha);
+                 })
+-                .setStrokeColorTop(0, 0)
+-                .setStrokeColorBottom(0, 0)
+-                .setShadowColor(0, 0)
++                .setStrokeColorTop(0x44FFFFFF, 0x22FFFFFF)
++                .setStrokeColorBottom(0x18000000, 0x18FFFFFF)
++                .setShadowColor(0x20000000, 0x08000000)
+                 .setShadowLayer(0, 0, 0)
+-                .setStrokeWidth(0, 0)
++                .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
+                 .build();
+@@ -279,13 +281,13 @@
+     public static BlurredBackgroundProvider bulletin(Theme.ResourcesProvider resourcesProvider) {
+         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+             .setBackgroundColor((r, isDark) -> {
+-                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
++                final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.68f : 0.76f;
+                 final int colorBg = Theme.getColor(Theme.key_undo_background, r);
+                 return Theme.multAlpha(colorBg, alpha);
+             })
+-            //.setStrokeColorTop(0xFFFFFFFF, 0x28FFFFFF)
+-            //.setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+-            //.setShadowColor(0x20000000, 0)
++            .setStrokeColorTop(0x66FFFFFF, 0x36FFFFFF)
++            .setStrokeColorBottom(0x22FFFFFF, 0x18FFFFFF)
++            .setShadowColor(0x36000000, 0x12000000)
+             //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
+-            .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
++            .setStrokeWidth(dpf2(0.7f), dpf2(0.7f))
+             .build();
+@@ -386,10 +388,11 @@
+     public static BlurredBackgroundProvider premiumButton(Theme.ResourcesProvider resourcesProvider) {
+         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+             .setBackgroundColor((r, isDark) ->
+-                Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r), 0.78f))
+-            .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
+-            .setStrokeColorBottom(0, 0x20FFFFFF)
+-            .setShadowColor(0x48000000, 0x04FFFFFF)
+-            .setShadowLayer(dpf2(2 / 3f), 0, 0)
+-            .setStrokeWidth(dpf2(0.67f), dpf2(0.67f))
++                Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r),
++                    LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.64f : 0.78f))
++            .setStrokeColorTop(0x66FFFFFF, 0x40FFFFFF)
++            .setStrokeColorBottom(0x24000000, 0x20FFFFFF)
++            .setShadowColor(0x48000000, 0x14000000)
++            .setShadowLayer(dpf2(5f), 0, dpf2(1f))
++            .setStrokeWidth(dpf2(0.75f), dpf2(0.75f))
+             .build();
