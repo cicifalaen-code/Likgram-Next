@@ -302,8 +302,8 @@ jobs:
 
       - name: Build
         env:
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'androidkey' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
         run: |
           chmod +x gradlew
           ./gradlew :TMessagesProj_AppStandalone:assembleStandalone --no-daemon
